@@ -1,0 +1,28 @@
+# Configuración inicial de Hermes Agent
+# Este archivo se monta en /opt/data/config.yaml dentro del contenedor.
+# Tras el primer arranque, Hermes puede regenerar/fusionar campos adicionales.
+
+provider: openai_compatible
+
+openai_compatible:
+  base_url: "https://integrate.api.nvidia.com/v1"
+  api_key: "${NVIDIA_API_KEY}"
+  # Elige un modelo del catálogo NIM con >= 64K tokens de contexto.
+  # Ejemplos: "meta/llama-3.3-70b-instruct", "nvidia/nemotron-3-ultra-550b-a55b"
+  model: "meta/llama-3.3-70b-instruct"
+
+mcp_servers:
+  obsidian_vault:
+    command: "npx"
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "/opt/data/vault"]
+
+# Terminal en modo sandbox (recomendado, incluso en local)
+terminal:
+  backend: docker
+
+# Dashboard: el auth es obligatorio en cualquier bind no-loopback
+dashboard:
+  auth:
+    provider: basic
+    username: "${DASHBOARD_USER}"
+    password: "${DASHBOARD_PASS}"

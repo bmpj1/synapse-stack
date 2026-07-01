@@ -1,0 +1,12 @@
+# Nunca subir credenciales reales
+.env
+
+# Datos persistentes del agente (memoria, sesiones, credenciales de canales)
+hermes-data/credentials/
+hermes-data/data/
+hermes-data/*.db
+hermes-data/logs/
+
+# Archivos temporales del sistema
+.DS_Store
+Thumbs.db

@@ -1,0 +1,35 @@
+services:
+  hermes:
+    image: nousresearch/hermes-agent:latest
+    container_name: hermes
+    restart: unless-stopped
+    command: gateway run
+    ports:
+      - "8642:8642"
+    volumes:
+      - ./hermes-data:/opt/data
+      - ./obsidian-vault:/opt/data/vault
+    environment:
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY}
+    networks:
+      - synapse-net
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: "2.0"
+
+  dashboard:
+    image: nousresearch/hermes-agent:latest
+    container_name: hermes-dashboard
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./hermes-data:/opt/data
+    environment:
+      - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${DASHBOARD_USER}
+      - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${DASHBOARD_PASS}
+    command: dashboard run
+
+networks:
+  synapse-net:
