@@ -1,0 +1,55 @@
+# Hermes MCP Configuration
+# 
+# This configuration enables Hermes to discover and use OpenBB MCP tools.
+# Place this in ~/.hermes/mcp.json or configure via environment variables.
+
+{
+  "servers": [
+    {
+      "name": "openbb-mcp",
+      "type": "http",
+      "url": "http://openbb-mcp:8001",
+      "description": "OpenBB Financial Data via MCP",
+      "enabled": true,
+      "tool_discovery": {
+        "enabled": true,
+        "categories": ["equity", "news", "economy"],
+        "refresh_interval": 3600
+      },
+      "authentication": {
+        "type": "none"
+      },
+      "timeout": 30,
+      "retry": {
+        "enabled": true,
+        "max_attempts": 3,
+        "backoff_ms": 1000
+      },
+      "logging": {
+        "level": "info",
+        "trace_requests": false
+      }
+    }
+  ],
+  
+  "tool_execution": {
+    "timeout": 30,
+    "max_concurrent": 5,
+    "track_evidence": true,
+    "citation_format": "full"
+  },
+  
+  "skills": [
+    {
+      "id": "equity-research",
+      "enabled": true,
+      "mcp_server": "openbb-mcp",
+      "required_tools": [
+        "equity_price",
+        "equity_historical",
+        "equity_fundamentals",
+        "news_search"
+      ]
+    }
+  ]
+}

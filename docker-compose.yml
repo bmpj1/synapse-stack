@@ -1,35 +1,105 @@
+version: '3.8'
+
 services:
   hermes:
-    image: nousresearch/hermes-agent:latest
+    image: nousresearch/hermes-agent:v2026.8.27
     container_name: hermes
     restart: unless-stopped
     command: gateway run
     ports:
-      - "8642:8642"
+      - "127.0.0.1:8642:8642"
     volumes:
       - ./hermes-data:/opt/data
       - ./obsidian-vault:/opt/data/vault
     environment:
+      # Model Provider Configuration (OmniRoute Gateway)
+      - HERMES_MODEL_PROVIDER=openai
+      - HERMES_MODEL_ENDPOINT=http://omniroute:20128/v1
+      - HERMES_MODEL_API_KEY=${OMNIROUTE_API_KEY:-test-key}
+      - HERMES_MODEL_TIMEOUT=60
+      
+      # Fallback LLM (if OmniRoute unavailable)
       - NVIDIA_API_KEY=${NVIDIA_API_KEY}
+      
+      # Dashboard Configuration (embedded)
+      - HERMES_DASHBOARD=1
+      - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${DASHBOARD_USER}
+      - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${DASHBOARD_PASS}
+      - HERMES_DASHBOARD_HOST=127.0.0.1
+      - HERMES_DASHBOARD_PORT=9119
+      
+      # MCP Configuration
+      - HERMES_MCP_SERVERS=openbb-mcp
     networks:
       - synapse-net
+    depends_on:
+      - openbb-mcp
+      - omniroute
     deploy:
       resources:
         limits:
           memory: 4G
           cpus: "2.0"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8642/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
-  dashboard:
-    image: nousresearch/hermes-agent:latest
-    container_name: hermes-dashboard
+  openbb-mcp:
+    image: python:3.11-slim
+    container_name: openbb-mcp
     restart: unless-stopped
-    network_mode: host
-    volumes:
-      - ./hermes-data:/opt/data
+    command: >
+      bash -c "pip install --quiet openbb-mcp-server==1.4.1 &&
+               openbb-mcp --host 0.0.0.0 --port 8001
+               --default-categories equity,news,economy
+               --enable-tool-discovery"
+    ports:
+      - "127.0.0.1:8001:8001"
     environment:
-      - HERMES_DASHBOARD_BASIC_AUTH_USERNAME=${DASHBOARD_USER}
-      - HERMES_DASHBOARD_BASIC_AUTH_PASSWORD=${DASHBOARD_PASS}
-    command: dashboard run
+      - OPENBB_API_KEY=${OPENBB_API_KEY:-}
+      - OPENBB_LOG_LEVEL=INFO
+    networks:
+      - synapse-net
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "1.0"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/tools"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  omniroute:
+    image: diegosouzapw/omniroute:v3.8.50
+    container_name: omniroute
+    restart: unless-stopped
+    stop_grace_period: 40s
+    ports:
+      - "127.0.0.1:20128:20128"
+    volumes:
+      - ./omniroute-data:/app/data
+    environment:
+      - OMNIROUTE_LOG_LEVEL=INFO
+    networks:
+      - synapse-net
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: "1.0"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:20128/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
 
 networks:
   synapse-net:
+    driver: bridge
